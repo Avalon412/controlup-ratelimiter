@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using NSubstitute;
 using RateLimiter.Core.ApiKeys;
 using RateLimiter.Web.Middleware;
 
@@ -9,38 +10,43 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
 {
     private static readonly ApiKeyInfo FreeKey = new("free-001", Plan.Free);
 
-    private readonly FakeApiKeyStore _store = new(FreeKey);
-    private int _nextCalls;
+    private readonly IApiKeyStore _store = Substitute.For<IApiKeyStore>();
+    private readonly RequestDelegate _next = Substitute.For<RequestDelegate>();
+
+    public ApiKeyAuthenticationMiddlewareTests()
+    {
+        _store.Find(FreeKey.Key).Returns(FreeKey);
+    }
 
     [Fact]
-    public async Task Missing_header_returns_401_without_calling_next_or_store()
+    public async Task InvokeAsync_Returns401WithoutCallingNextOrStore_WhenHeaderIsMissing()
     {
         var context = CreateContext(apiKey: null);
 
         await InvokeAsync(context);
 
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
-        Assert.Equal(0, _nextCalls);
-        Assert.Equal(0, _store.FindCalls);
+        await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
+        _store.DidNotReceiveWithAnyArgs().Find(null!);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("   ")]
-    public async Task Blank_header_returns_401_without_calling_store(string apiKey)
+    public async Task InvokeAsync_Returns401WithoutCallingNextOrStore_WhenHeaderIsBlank(string apiKey)
     {
         var context = CreateContext(apiKey);
 
         await InvokeAsync(context);
 
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
-        Assert.Equal(0, _nextCalls);
-        Assert.Equal(0, _store.FindCalls);
+        await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
+        _store.DidNotReceiveWithAnyArgs().Find(null!);
     }
 
     [Fact]
-    public async Task Unknown_key_returns_401_without_calling_next_and_does_not_echo_the_key()
+    public async Task InvokeAsync_Returns401WithoutCallingNextOrEchoingKey_WhenKeyIsUnknown()
     {
         const string submitted = "unknown-secret-key";
         var context = CreateContext(submitted);
@@ -48,35 +54,36 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
         await InvokeAsync(context);
 
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
-        Assert.Equal(0, _nextCalls);
+        await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
         Assert.DoesNotContain(submitted, await ReadBodyAsync(context));
     }
 
     [Fact]
-    public async Task Key_lookup_is_case_sensitive()
+    public async Task InvokeAsync_PassesKeyToStoreUnchanged_WhenKeyCaseDiffers()
     {
         var context = CreateContext("FREE-001");
 
         await InvokeAsync(context);
 
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
-        Assert.Equal(0, _nextCalls);
+        _store.Received(1).Find("FREE-001");
+        await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
     }
 
     [Fact]
-    public async Task Valid_key_calls_next_once_and_stores_key_info()
+    public async Task InvokeAsync_CallsNextOnceAndStoresKeyInfo_WhenKeyIsValid()
     {
         var context = CreateContext(FreeKey.Key);
 
         await InvokeAsync(context);
 
-        Assert.Equal(1, _nextCalls);
+        await _next.Received(1).Invoke(context);
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
         Assert.Same(FreeKey, context.Items[ApiKeyAuthenticationMiddleware.ItemKey]);
     }
 
     [Fact]
-    public async Task Unauthorized_response_matches_error_contract()
+    public async Task InvokeAsync_WritesErrorContractBody_WhenUnauthorized()
     {
         var context = CreateContext(apiKey: null);
 
@@ -116,27 +123,8 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
 
     private Task InvokeAsync(HttpContext context)
     {
-        var middleware = new ApiKeyAuthenticationMiddleware(
-            _ =>
-            {
-                _nextCalls++;
-                return Task.CompletedTask;
-            },
-            _store);
+        var middleware = new ApiKeyAuthenticationMiddleware(_next, _store);
 
         return middleware.InvokeAsync(context);
-    }
-
-    private sealed class FakeApiKeyStore(params ApiKeyInfo[] keys) : IApiKeyStore
-    {
-        private readonly Dictionary<string, ApiKeyInfo> _keys = keys.ToDictionary(k => k.Key, StringComparer.Ordinal);
-
-        public int FindCalls { get; private set; }
-
-        public ApiKeyInfo? Find(string apiKey)
-        {
-            FindCalls++;
-            return _keys.GetValueOrDefault(apiKey);
-        }
     }
 }

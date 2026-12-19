@@ -7,7 +7,7 @@ namespace RateLimiter.Integration.Tests.Web;
 public sealed class OpenApiTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task OpenApi_document_is_public_and_defines_api_key_scheme()
+    public async Task OpenApiDocument_IsPublicAndDefinesApiKeyScheme()
     {
         using var client = factory.CreateClient();
 
@@ -23,7 +23,7 @@ public sealed class OpenApiTests(WebApplicationFactory<Program> factory) : IClas
     }
 
     [Fact]
-    public async Task Swagger_ui_is_public()
+    public async Task SwaggerUi_IsPublic()
     {
         using var client = factory.CreateClient();
 

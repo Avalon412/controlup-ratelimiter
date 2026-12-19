@@ -28,14 +28,22 @@ Structure is locked (`be-project-structure.instructions.md`); tests mirror the f
 - **xUnit v3** (`xunit.v3`). Use `TestContext.Current.CancellationToken`; use an assembly fixture to share one Redis container.
 - **Testcontainers.Redis** (+ `Testcontainers.Xunit`) for anything touching Redis.
 - **Microsoft.AspNetCore.Mvc.Testing** (`WebApplicationFactory<Program>`) for in-process pipeline tests; Redis-backed ones live in Integration.Tests. If `Program` is not accessible, add `public partial class Program;`.
-- **Fakes**: hand-written fakes for single-method interfaces (`IApiKeyStore`); **NSubstitute** when a mock library is needed.
+- **Fakes**: no hand-written fakes; use **NSubstitute** (`Substitute.For<IApiKeyStore>()`, `IRateLimiter`, `RequestDelegate` for the `next` delegate). `await` `Received(...)` checks on `Task`-returning members.
 - **Assertions**: xUnit `Assert` (Shouldly or AwesomeAssertions acceptable).
+
+## Naming
+
+- Test methods: `<Subject>_<WhatShouldHappen>[_<Precondition>]`, parts separated by underscores, words inside a part in PascalCase.
+- `Subject` is the method under test (`InvokeAsync`, `AcquireAsync`, `Find`), or the class/entity/endpoint for end-to-end tests (`GetPing`, `OpenApiDocument`).
+- `Precondition` starts with `When` (or `For` for theory inputs) and may be omitted when there is none.
+- Example: `InvokeAsync_Returns401WithoutCallingNext_WhenHeaderIsMissing`.
 
 ## Do
 
 - Middleware unit tests: `DefaultHttpContext` with `Response.Body = new MemoryStream()`; assert status, headers, whether `next` was called, and `HttpContext.Items`.
 - Assert the error contract on raw JSON (`JsonDocument`): camelCase names, no extra properties, `errors` is `[]`, `status` equals response status.
 - Use a unique API key per Redis test (`$"test-{Guid.NewGuid():N}"`) so tests run in parallel without `FLUSHDB`.
+- Tests that provoke an expected error (e.g. Redis unreachable -> 503) must silence logging on their own factory (`ConfigureLogging(l => l.ClearProviders())`), so any `Exception` in test output is a real problem.
 - Make the limiter window/limit injectable so integration tests can use short windows.
 - Distributed behaviour: run the limiter through **3 separate `ConnectionMultiplexer`s** on one Redis container.
 - Required limiter coverage (Integration.Tests, real Redis):
@@ -56,6 +64,7 @@ Structure is locked (`be-project-structure.instructions.md`); tests mirror the f
 - Driving `docker compose` / nginx from xUnit; that is a manual smoke check.
 - Eager Redis connection at startup in `AddRateLimiterInfrastructure` — it forces Redis on every `WebApplicationFactory` test; connect lazily or allow overriding the connection string.
 - FluentAssertions v8 (commercial license) and Moq.
+- Hand-written fakes/spies for Core abstractions (use NSubstitute).
 
 ## Build constraints
 

@@ -1,6 +1,13 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+using RateLimiter.Core.RateLimiting;
 using RateLimiter.Integration.Tests.Infrastructure;
 
 namespace RateLimiter.Integration.Tests.Web;
@@ -17,7 +24,7 @@ public sealed class RateLimitingPipelineTests(WebApplicationFactory<Program> bas
     [Theory]
     [InlineData("free-003", 10)]
     [InlineData("pro-002", 100)]
-    public async Task Allowed_response_carries_plan_limit_and_remaining(string apiKey, int expectedLimit)
+    public async Task GetPing_ReturnsPlanLimitAndRemainingHeaders_WhenRequestIsAllowed(string apiKey, int expectedLimit)
     {
         using var response = await SendAsync(_factory, apiKey);
 
@@ -29,7 +36,7 @@ public sealed class RateLimitingPipelineTests(WebApplicationFactory<Program> bas
     }
 
     [Fact]
-    public async Task Request_over_the_free_limit_returns_429_with_retry_headers_and_error_contract()
+    public async Task GetPing_Returns429WithRetryHeadersAndErrorContract_WhenFreeLimitIsExceeded()
     {
         for (var i = 0; i < 10; i++)
         {
@@ -57,7 +64,7 @@ public sealed class RateLimitingPipelineTests(WebApplicationFactory<Program> bas
     }
 
     [Fact]
-    public async Task Waiting_retry_after_ms_lets_the_next_request_through()
+    public async Task GetPing_AllowsNextRequest_WhenRetryAfterMsHasElapsed()
     {
         for (var i = 0; i < 10; i++)
         {
@@ -75,7 +82,7 @@ public sealed class RateLimitingPipelineTests(WebApplicationFactory<Program> bas
     }
 
     [Fact]
-    public async Task Unauthorized_response_has_no_rate_limit_headers()
+    public async Task GetPing_ReturnsNoRateLimitHeaders_WhenUnauthorized()
     {
         using var response = await SendAsync(_factory, apiKey: null);
 
@@ -85,10 +92,16 @@ public sealed class RateLimitingPipelineTests(WebApplicationFactory<Program> bas
     }
 
     [Fact]
-    public async Task Unreachable_redis_returns_503_with_error_contract_and_no_rate_limit_headers()
+    public async Task GetPing_Returns503WithErrorContractAndNoRateLimitHeaders_WhenRedisIsUnreachable()
     {
-        using var factory = baseFactory.WithWebHostBuilder(
-            builder => builder.UseSetting("ConnectionStrings:Redis", "localhost:1"));
+        var limiter = Substitute.For<IRateLimiter>();
+        limiter.AcquireAsync(default!, default!, TestContext.Current.CancellationToken).ThrowsAsyncForAnyArgs(
+            new RateLimiterUnavailableException("down", new InvalidOperationException()));
+
+        // The Redis-unavailable error is expected here; keep its stack trace out of the test output.
+        using var factory = baseFactory.WithWebHostBuilder(builder => builder
+            .ConfigureTestServices(services => services.AddSingleton(limiter))
+            .ConfigureLogging(logging => logging.ClearProviders()));
 
         using var response = await SendAsync(factory, "free-006");
 

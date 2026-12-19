@@ -10,7 +10,7 @@ namespace RateLimiter.Integration.Tests.Infrastructure;
 public sealed class DependencyInjectionTests(RedisFixture redis)
 {
     [Fact]
-    public void Registers_singleton_store_with_plans_bound_from_strings()
+    public void AddRateLimiterInfrastructure_RegistersSingletonStoreWithPlansBoundFromStrings()
     {
         var configuration = BuildConfiguration(new Dictionary<string, string?>
         {
@@ -31,7 +31,7 @@ public sealed class DependencyInjectionTests(RedisFixture redis)
     }
 
     [Fact]
-    public void Throws_during_registration_when_no_keys_are_configured()
+    public void AddRateLimiterInfrastructure_Throws_WhenNoKeysAreConfigured()
     {
         var configuration = BuildConfiguration([]);
 
@@ -39,7 +39,7 @@ public sealed class DependencyInjectionTests(RedisFixture redis)
     }
 
     [Fact]
-    public async Task Registers_singleton_redis_rate_limiter_using_the_configured_connection_string()
+    public async Task AddRateLimiterInfrastructure_RegistersSingletonRedisLimiter_WhenConnectionStringIsConfigured()
     {
         var configuration = BuildConfiguration(new Dictionary<string, string?>
         {
@@ -61,7 +61,7 @@ public sealed class DependencyInjectionTests(RedisFixture redis)
     }
 
     [Fact]
-    public void Redis_connection_is_lazy_and_resolving_the_limiter_without_a_connection_string_fails()
+    public void AddRateLimiterInfrastructure_ConnectsLazilyAndFailsOnLimiterResolve_WhenConnectionStringIsMissing()
     {
         var configuration = BuildConfiguration(new Dictionary<string, string?>
         {

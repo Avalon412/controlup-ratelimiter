@@ -23,7 +23,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Burst_allows_exactly_the_limit_then_rejects()
+    public async Task AcquireAsync_AllowsExactlyLimitThenRejects_WhenBurstOnFreshKey()
     {
         var limiter = await CreateLimiterAsync();
         var policy = new RateLimitPolicy(5, LongWindow);
@@ -46,7 +46,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Keys_have_independent_budgets()
+    public async Task AcquireAsync_KeepsIndependentBudgets_WhenKeysDiffer()
     {
         var limiter = await CreateLimiterAsync();
         var policy = new RateLimitPolicy(3, LongWindow);
@@ -62,7 +62,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Parallel_requests_across_instances_never_exceed_the_limit()
+    public async Task AcquireAsync_NeverExceedsLimit_WhenParallelRequestsHitThreeInstances()
     {
         const int limit = 50;
         var limiters = new[] { await CreateLimiterAsync(), await CreateLimiterAsync(), await CreateLimiterAsync() };
@@ -77,7 +77,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Window_slides_so_only_expired_requests_free_their_slots()
+    public async Task AcquireAsync_FreesOnlyExpiredSlots_WhenWindowSlides()
     {
         var limiter = await CreateLimiterAsync();
         var policy = new RateLimitPolicy(10, OneSecond);
@@ -95,7 +95,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Budget_used_before_a_clock_second_boundary_still_counts_after_it()
+    public async Task AcquireAsync_CountsEarlierBudget_WhenClockSecondBoundaryPasses()
     {
         var limiter = await CreateLimiterAsync();
         var policy = new RateLimitPolicy(5, OneSecond);
@@ -112,7 +112,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Rejected_attempts_do_not_consume_budget()
+    public async Task AcquireAsync_DoesNotConsumeBudget_WhenAttemptsAreRejected()
     {
         var limiter = await CreateLimiterAsync();
         var policy = new RateLimitPolicy(5, OneSecond);
@@ -136,7 +136,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Waiting_the_reported_retry_after_makes_the_next_request_succeed()
+    public async Task AcquireAsync_AllowsNextRequest_WhenReportedRetryAfterHasElapsed()
     {
         var limiter = await CreateLimiterAsync();
         var policy = new RateLimitPolicy(5, OneSecond);
@@ -154,7 +154,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Log_key_expires_with_the_window()
+    public async Task AcquireAsync_ExpiresLogKeyWithWindow()
     {
         var limiter = await CreateLimiterAsync();
         var policy = new RateLimitPolicy(5, LongWindow);
@@ -168,12 +168,13 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
     }
 
     [Fact]
-    public async Task Unreachable_redis_throws_RateLimiterUnavailableException()
+    public async Task AcquireAsync_ThrowsRateLimiterUnavailableException_WhenRedisIsUnreachable()
     {
         var options = ConfigurationOptions.Parse("localhost:1");
         options.AbortOnConnectFail = false;
         options.ConnectTimeout = 500;
         options.AsyncTimeout = 500;
+        options.SyncTimeout = 500;
         var connection = await ConnectionMultiplexer.ConnectAsync(options);
         _connections.Add(connection);
         var limiter = new RedisSlidingWindowRateLimiter(connection);

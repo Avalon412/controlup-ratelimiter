@@ -9,7 +9,7 @@ public sealed class ConfigApiKeyStoreTests
     private static readonly ApiKeyInfo Pro = new("pro-001", Plan.Pro);
 
     [Fact]
-    public void Find_returns_info_for_known_key()
+    public void Find_ReturnsInfo_WhenKeyIsKnown()
     {
         var store = new ConfigApiKeyStore([Free, Pro]);
 
@@ -18,7 +18,7 @@ public sealed class ConfigApiKeyStoreTests
     }
 
     [Fact]
-    public void Find_returns_null_for_unknown_key()
+    public void Find_ReturnsNull_WhenKeyIsUnknown()
     {
         var store = new ConfigApiKeyStore([Free]);
 
@@ -26,7 +26,7 @@ public sealed class ConfigApiKeyStoreTests
     }
 
     [Fact]
-    public void Find_is_case_sensitive()
+    public void Find_ReturnsNull_WhenKeyCaseDiffers()
     {
         var store = new ConfigApiKeyStore([Free]);
 
@@ -34,7 +34,7 @@ public sealed class ConfigApiKeyStoreTests
     }
 
     [Fact]
-    public void Constructor_throws_for_empty_list()
+    public void Constructor_Throws_WhenListIsEmpty()
     {
         Assert.Throws<ArgumentException>(() => new ConfigApiKeyStore([]));
     }
@@ -42,19 +42,19 @@ public sealed class ConfigApiKeyStoreTests
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
-    public void Constructor_throws_for_blank_key(string key)
+    public void Constructor_Throws_WhenKeyIsBlank(string key)
     {
         Assert.Throws<ArgumentException>(() => new ConfigApiKeyStore([Free, new ApiKeyInfo(key, Plan.Free)]));
     }
 
     [Fact]
-    public void Constructor_throws_for_duplicate_key()
+    public void Constructor_Throws_WhenKeyIsDuplicated()
     {
         Assert.Throws<ArgumentException>(() => new ConfigApiKeyStore([Free, new ApiKeyInfo("free-001", Plan.Pro)]));
     }
 
     [Fact]
-    public void Constructor_throws_for_undefined_plan()
+    public void Constructor_Throws_WhenPlanIsUndefined()
     {
         Assert.Throws<ArgumentException>(() => new ConfigApiKeyStore([new ApiKeyInfo("bad-001", (Plan)99)]));
     }

@@ -7,7 +7,7 @@ namespace RateLimiter.Web.Tests.Errors;
 public sealed class ErrorResponseTests
 {
     [Fact]
-    public void Unauthorized_sets_catalog_values_and_empty_errors()
+    public void Unauthorized_SetsCatalogValuesAndEmptyErrors()
     {
         var response = ErrorResponse.Unauthorized("some detail");
 
@@ -19,7 +19,7 @@ public sealed class ErrorResponseTests
     }
 
     [Fact]
-    public void Rate_limit_errors_set_catalog_values_and_empty_errors()
+    public void ErrorResponse_SetsCatalogValuesAndEmptyErrors_ForRateLimitErrors()
     {
         var tooMany = ErrorResponse.TooManyRequests("some detail");
         var unavailable = ErrorResponse.ServiceUnavailable("some detail");
@@ -36,7 +36,7 @@ public sealed class ErrorResponseTests
     }
 
     [Fact]
-    public async Task WriteAsync_sets_status_content_type_and_camel_case_body()
+    public async Task WriteAsync_SetsStatusContentTypeAndCamelCaseBody()
     {
         var context = new DefaultHttpContext();
         context.Response.Body = new MemoryStream();

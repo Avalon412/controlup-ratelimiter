@@ -8,7 +8,7 @@ public sealed class RateLimitPolicyTests
     [Theory]
     [InlineData(Plan.Free, 10)]
     [InlineData(Plan.Pro, 100)]
-    public void ForPlan_returns_the_plan_limit_per_one_second(Plan plan, int expectedLimit)
+    public void ForPlan_ReturnsPlanLimitPerOneSecond(Plan plan, int expectedLimit)
     {
         var policy = RateLimitPolicy.ForPlan(plan);
 
@@ -17,7 +17,7 @@ public sealed class RateLimitPolicyTests
     }
 
     [Fact]
-    public void ForPlan_throws_for_an_undefined_plan()
+    public void ForPlan_Throws_WhenPlanIsUndefined()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => RateLimitPolicy.ForPlan((Plan)99));
     }
@@ -25,7 +25,7 @@ public sealed class RateLimitPolicyTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Constructor_rejects_non_positive_limit(int limit)
+    public void Constructor_Throws_WhenLimitIsNotPositive(int limit)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new RateLimitPolicy(limit, TimeSpan.FromSeconds(1)));
     }
@@ -34,7 +34,7 @@ public sealed class RateLimitPolicyTests
     [InlineData(0)]
     [InlineData(-1000)]
     [InlineData(0.5)]
-    public void Constructor_rejects_window_shorter_than_one_millisecond(double milliseconds)
+    public void Constructor_Throws_WhenWindowIsShorterThanOneMillisecond(double milliseconds)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new RateLimitPolicy(1, TimeSpan.FromMilliseconds(milliseconds)));
     }

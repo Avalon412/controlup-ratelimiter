@@ -13,7 +13,7 @@ public sealed class PingEndpointTests(WebApplicationFactory<Program> baseFactory
         builder => builder.UseSetting("ConnectionStrings:Redis", redis.ConnectionString));
 
     [Fact]
-    public async Task Without_key_returns_401_with_error_contract()
+    public async Task GetPing_Returns401WithErrorContract_WhenKeyIsMissing()
     {
         using var client = factory.CreateClient();
 
@@ -32,7 +32,7 @@ public sealed class PingEndpointTests(WebApplicationFactory<Program> baseFactory
     }
 
     [Fact]
-    public async Task With_unknown_key_returns_401()
+    public async Task GetPing_Returns401_WhenKeyIsUnknown()
     {
         using var response = await SendAsync("no-such-key");
 
@@ -42,7 +42,7 @@ public sealed class PingEndpointTests(WebApplicationFactory<Program> baseFactory
     [Theory]
     [InlineData("free-001")]
     [InlineData("pro-001")]
-    public async Task With_valid_key_returns_200(string apiKey)
+    public async Task GetPing_Returns200_WhenKeyIsValid(string apiKey)
     {
         using var response = await SendAsync(apiKey);
 
@@ -50,7 +50,7 @@ public sealed class PingEndpointTests(WebApplicationFactory<Program> baseFactory
     }
 
     [Fact]
-    public async Task Header_name_is_case_insensitive()
+    public async Task GetPing_Returns200_WhenHeaderNameIsLowercase()
     {
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, Url);

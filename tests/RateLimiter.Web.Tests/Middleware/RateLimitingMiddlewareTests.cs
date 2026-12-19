@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using RateLimiter.Core.ApiKeys;
 using RateLimiter.Core.RateLimiting;
 using RateLimiter.Web.Middleware;
@@ -11,18 +13,18 @@ public sealed class RateLimitingMiddlewareTests
 {
     private static readonly ApiKeyInfo ProKey = new("pro-001", Plan.Pro);
 
-    private readonly FakeRateLimiter _limiter = new();
-    private int _nextCalls;
+    private readonly IRateLimiter _limiter = Substitute.For<IRateLimiter>();
+    private readonly RequestDelegate _next = Substitute.For<RequestDelegate>();
 
     [Fact]
-    public async Task Allowed_request_calls_next_and_sets_limit_headers()
+    public async Task InvokeAsync_CallsNextAndSetsLimitHeaders_WhenRequestIsAllowed()
     {
-        _limiter.Result = new RateLimitResult(true, 100, 42, TimeSpan.Zero);
+        SetupLimiter(new RateLimitResult(true, 100, 42, TimeSpan.Zero));
         var context = CreateContext(ProKey);
 
         await InvokeAsync(context);
 
-        Assert.Equal(1, _nextCalls);
+        await _next.Received(1).Invoke(context);
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
         Assert.Equal("100", context.Response.Headers[RateLimitingMiddleware.LimitHeaderName]);
         Assert.Equal("42", context.Response.Headers[RateLimitingMiddleware.RemainingHeaderName]);
@@ -31,27 +33,25 @@ public sealed class RateLimitingMiddlewareTests
     }
 
     [Fact]
-    public async Task Limiter_receives_key_plan_policy_and_request_aborted_token()
+    public async Task InvokeAsync_PassesKeyPlanPolicyAndRequestAbortedToLimiter()
     {
-        _limiter.Result = new RateLimitResult(true, 100, 99, TimeSpan.Zero);
+        SetupLimiter(new RateLimitResult(true, 100, 99, TimeSpan.Zero));
         var context = CreateContext(ProKey);
 
         await InvokeAsync(context);
 
-        Assert.Equal(ProKey.Key, _limiter.ApiKey);
-        Assert.Equal(RateLimitPolicy.ForPlan(Plan.Pro), _limiter.Policy);
-        Assert.Equal(context.RequestAborted, _limiter.Token);
+        await _limiter.Received(1).AcquireAsync(ProKey.Key, RateLimitPolicy.ForPlan(Plan.Pro), context.RequestAborted);
     }
 
     [Fact]
-    public async Task Rejected_request_returns_429_without_calling_next()
+    public async Task InvokeAsync_Returns429WithErrorContractWithoutCallingNext_WhenRequestIsRejected()
     {
-        _limiter.Result = new RateLimitResult(false, 100, 0, TimeSpan.FromMilliseconds(617));
+        SetupLimiter(new RateLimitResult(false, 100, 0, TimeSpan.FromMilliseconds(617)));
         var context = CreateContext(ProKey);
 
         await InvokeAsync(context);
 
-        Assert.Equal(0, _nextCalls);
+        await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
         Assert.Equal(StatusCodes.Status429TooManyRequests, context.Response.StatusCode);
         Assert.Equal("100", context.Response.Headers[RateLimitingMiddleware.LimitHeaderName]);
         Assert.Equal("0", context.Response.Headers[RateLimitingMiddleware.RemainingHeaderName]);
@@ -70,9 +70,9 @@ public sealed class RateLimitingMiddlewareTests
     [InlineData(617, "1", "617")]
     [InlineData(1000, "1", "1000")]
     [InlineData(1001, "2", "1001")]
-    public async Task Retry_after_headers_round_up(double retryAfterMs, string expectedSeconds, string expectedMs)
+    public async Task InvokeAsync_RoundsUpRetryAfterHeaders_WhenRequestIsRejected(double retryAfterMs, string expectedSeconds, string expectedMs)
     {
-        _limiter.Result = new RateLimitResult(false, 10, 0, TimeSpan.FromMilliseconds(retryAfterMs));
+        SetupLimiter(new RateLimitResult(false, 10, 0, TimeSpan.FromMilliseconds(retryAfterMs)));
         var context = CreateContext(ProKey);
 
         await InvokeAsync(context);
@@ -82,14 +82,14 @@ public sealed class RateLimitingMiddlewareTests
     }
 
     [Fact]
-    public async Task Unavailable_limiter_returns_503_without_headers_or_next()
+    public async Task InvokeAsync_Returns503WithoutHeadersOrCallingNext_WhenLimiterIsUnavailable()
     {
-        _limiter.Exception = new RateLimiterUnavailableException("down", new InvalidOperationException());
+        _limiter.AcquireAsync(default!, default!, TestContext.Current.CancellationToken).ThrowsAsyncForAnyArgs(new RateLimiterUnavailableException("down", new InvalidOperationException()));
         var context = CreateContext(ProKey);
 
         await InvokeAsync(context);
 
-        Assert.Equal(0, _nextCalls);
+        await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, context.Response.StatusCode);
         Assert.False(context.Response.Headers.ContainsKey(RateLimitingMiddleware.LimitHeaderName));
         Assert.False(context.Response.Headers.ContainsKey(RateLimitingMiddleware.RemainingHeaderName));
@@ -119,40 +119,13 @@ public sealed class RateLimitingMiddlewareTests
         return await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
     }
 
+    private void SetupLimiter(RateLimitResult result) =>
+        _limiter.AcquireAsync(default!, default!, default).ReturnsForAnyArgs(result);
+
     private Task InvokeAsync(HttpContext context)
     {
-        var middleware = new RateLimitingMiddleware(
-            _ =>
-            {
-                _nextCalls++;
-                return Task.CompletedTask;
-            },
-            NullLogger<RateLimitingMiddleware>.Instance);
+        var middleware = new RateLimitingMiddleware(_next, NullLogger<RateLimitingMiddleware>.Instance);
 
         return middleware.InvokeAsync(context, _limiter);
-    }
-
-    private sealed class FakeRateLimiter : IRateLimiter
-    {
-        public RateLimitResult? Result { get; set; }
-
-        public Exception? Exception { get; set; }
-
-        public string? ApiKey { get; private set; }
-
-        public RateLimitPolicy? Policy { get; private set; }
-
-        public CancellationToken Token { get; private set; }
-
-        public Task<RateLimitResult> AcquireAsync(string apiKey, RateLimitPolicy policy, CancellationToken cancellationToken)
-        {
-            ApiKey = apiKey;
-            Policy = policy;
-            Token = cancellationToken;
-
-            return Exception is not null
-                ? Task.FromException<RateLimitResult>(Exception)
-                : Task.FromResult(Result!);
-        }
     }
 }

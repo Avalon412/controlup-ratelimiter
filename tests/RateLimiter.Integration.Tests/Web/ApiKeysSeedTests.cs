@@ -9,7 +9,7 @@ public sealed class ApiKeysSeedTests(WebApplicationFactory<Program> factory) : I
     private const int KeysPerPlan = 50;
 
     [Fact]
-    public void Seed_contains_fifty_free_and_fifty_pro_keys()
+    public void ApiKeysSeed_ContainsFiftyFreeAndFiftyProKeys()
     {
         var store = factory.Services.GetRequiredService<IApiKeyStore>();
 
@@ -23,7 +23,7 @@ public sealed class ApiKeysSeedTests(WebApplicationFactory<Program> factory) : I
     [Theory]
     [InlineData("free-051")]
     [InlineData("pro-051")]
-    public void Seed_has_no_keys_beyond_the_fiftieth(string apiKey)
+    public void ApiKeysSeed_ContainsNoKeysBeyondFiftieth(string apiKey)
     {
         var store = factory.Services.GetRequiredService<IApiKeyStore>();
 

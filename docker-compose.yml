@@ -39,6 +39,7 @@ services:
       context: .
       target: test
     profiles: ["test"]
+    init: true
     # Testcontainers starts Redis through the host Docker daemon.
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
