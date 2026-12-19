@@ -21,6 +21,7 @@ description: 'Backend project structure and architecture rules for the distribut
 RateLimiter.slnx
 .editorconfig                         # code style: utf-8, lf, spaces, sorted usings, unused usings = error
 Directory.Build.props                 # TreatWarningsAsErrors + code style enforced on build for all projects
+global.json                           # opts `dotnet test` into Microsoft.Testing.Platform (required by xUnit v3 on SDK 10+)
 docker-compose.yml                    # redis + 3x web + nginx (load balancer)
 nginx.conf
 src/

@@ -60,3 +60,4 @@ Structure is locked (`be-project-structure.instructions.md`); tests mirror the f
 
 - `Directory.Build.props` applies to tests: `TreatWarningsAsErrors` makes xUnit analyzer warnings (e.g. xUnit1051 missing cancellation token, xUnit1031 blocking calls) and `IDE0005` unused usings fail the build.
 - Run `dotnet format RateLimiter.slnx`, then `dotnet build` and `dotnet test`.
+- Tests run on Microsoft.Testing.Platform (`global.json`): do not add `Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio` or `coverlet.collector` (VSTest-only); use MTP options (`--filter-class`, `--filter-method`) instead of `--filter`.
