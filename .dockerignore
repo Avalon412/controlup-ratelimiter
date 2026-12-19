@@ -1,0 +1,10 @@
+**/bin
+**/obj
+**/*.user
+.git
+.vs
+.github
+TestResults
+Dockerfile
+docker-compose.yml
+nginx.conf

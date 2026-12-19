@@ -22,8 +22,10 @@ RateLimiter.slnx
 .editorconfig                         # code style: utf-8, lf, spaces, sorted usings, unused usings = error
 Directory.Build.props                 # TreatWarningsAsErrors + code style enforced on build for all projects
 global.json                           # opts `dotnet test` into Microsoft.Testing.Platform (required by xUnit v3 on SDK 10+)
-docker-compose.yml                    # redis + 3x web + nginx (load balancer)
-nginx.conf
+Dockerfile                            # multi-stage (build / test / publish / runtime), context = repo root
+.dockerignore
+docker-compose.yml                    # redis + web (deploy.replicas: 3) + nginx (load balancer) + tests (profile `test`)
+nginx.conf                            # round-robin upstream over `web` replicas (resolved once at startup), access log with upstream address
 src/
   RateLimiter.Core/                   # domain + abstractions; no external deps, no ASP.NET
     ApiKeys/                          # Plan, ApiKeyInfo, IApiKeyStore

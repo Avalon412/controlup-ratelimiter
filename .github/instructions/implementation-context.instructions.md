@@ -30,8 +30,11 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 - Tests (xUnit v3 4.0.4, 30 passing): Web.Tests (auth middleware, `ErrorResponse`), Integration.Tests (`ConfigApiKeyStore`, DI, `/api/ping`, OpenAPI/Swagger, seed keys via `WebApplicationFactory<Program>`); Core.Tests is empty (no Core logic yet). `Program` is `public partial` for the factory.
 - Tests run on Microsoft.Testing.Platform (`global.json` opts `dotnet test` in; VSTest packages removed). `dotnet test` runs all 30; `dotnet run --project tests/<Project> -- <options>` runs one project (filters: `--filter-class`, `--filter-method`).
 - Endpoint docs use fluent metadata (`WithSummary`/`WithDescription`/`Produces`); `///` comments on lambdas are not picked up by OpenAPI.
-- Not created yet: `docker-compose.yml`, `nginx.conf`, Web `Dockerfile` (Dockerfile is not in the locked structure; add it to the structure file first).
-- Stray `RateLimiter.Web/obj/` folder at repo root is a leftover from moving Web into `src/`.
+- Docker: root `Dockerfile` (build / test / publish / runtime), `docker-compose.yml` (redis + `web` with `deploy.replicas: 3` + nginx on host port 80; Web has no Redis connection string yet), `nginx.conf` (round robin over `server web:8080`, resolved to all replica IPs once at startup; access log with `upstream=`). `docker compose up --build` starts the stack; after `docker compose up -d --scale web=N` run `docker compose restart nginx` to pick up the new replica set; `docker compose --profile test run --rm tests` runs all 30 tests in Docker.
+- Verified in Docker: 401/200 via nginx, even rotation over 3 replicas (10/10/10 of 30), scale to 5 picked up without reload, stopped/restarted replica leaves and rejoins rotation, Redis `PONG`.
+- Static peers chosen over nginx `resolve`: with `resolve`, a request in flight to a stopping replica could get a 502 ("no live upstreams") when the DNS refresh swapped the peer list mid-retry; static peers retry cleanly, at the cost of an nginx restart after scaling.
+- Core.Tests has no tests, so MTP reports exit code 8 for that assembly; the overall `dotnet test` exit code is still 0.
+- Future Redis tests (Testcontainers) inside the `tests` container will need `/var/run/docker.sock` mounted and a Testcontainers host override.
 
 ## Conventions
 
@@ -49,7 +52,9 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 4. Added `be-error-response.instructions.md`; implemented API key auth (in-memory store seeded from `apikeys.json`, 100 keys 50/50), `GET /api/ping`, OpenAPI + Swagger UI. Verified: no/unknown key -> 401 with `ErrorResponse` body, valid key -> 200.
 5. Added `be-testing.instructions.md` (test placement, tooling: xUnit v3 / Testcontainers / WebApplicationFactory / NSubstitute, do/avoid list, propose-tests workflow).
 6. Covered existing code with tests (Web.Tests + Integration.Tests, 30 tests); switched test projects to xUnit v3, added `Mvc.Testing`; mutation check confirmed auth tests fail when auth is disabled.
+7. Dockerized: Dockerfile, .dockerignore, docker-compose.yml, nginx.conf (structure file updated first); verified LB round robin, failover and tests in Docker.
+8. Switched compose from `web1..3` to one `web` service with `deploy.replicas: 3`; nginx uses static peers for `web` (resolved at startup, `resolve` dropped after it caused 502s on replica stop); structure file updated first.
 
 ## Next
 
-- Implement per Jira tasks (likely: Plan limits + Redis sliding-window limiter + Lua -> `RateLimitingMiddleware` (headers / 429 via `ErrorResponse`) -> tests -> docker-compose + nginx + Dockerfile -> README).
+- Implement per Jira tasks (likely: Plan limits + Redis sliding-window limiter + Lua -> `RateLimitingMiddleware` (headers / 429 via `ErrorResponse`) -> tests -> wire Redis connection string into compose -> README).
