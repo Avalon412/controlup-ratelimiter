@@ -26,7 +26,9 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 - Implemented: Core `Plan`/`ApiKeyInfo`/`IApiKeyStore`; Infrastructure `ConfigApiKeyStore` (fails fast on empty/duplicate/blank keys) + `AddRateLimiterInfrastructure`; Web `ApiKeyAuthenticationMiddleware` (401 on `/api/*`, stores `ApiKeyInfo` in `HttpContext.Items`), `ErrorResponse`, `GET /api/ping`, OpenAPI (`/openapi/v1.json`) + Swagger UI (`/swagger`, always on) with `X-Api-Key` security scheme.
 - Seed keys: `src/RateLimiter.Web/apikeys.json` (`free-001..050`, `pro-001..050`), loaded via `AddJsonFile`.
 - Error contract: `be-error-response.instructions.md`.
-- Plan limits (Free 10 / Pro 100), rate limiting, Redis, and tests are not implemented yet; test projects are still empty.
+- Plan limits (Free 10 / Pro 100), rate limiting and Redis are not implemented yet.
+- Tests (xUnit v3 4.0.4, 30 passing): Web.Tests (auth middleware, `ErrorResponse`), Integration.Tests (`ConfigApiKeyStore`, DI, `/api/ping`, OpenAPI/Swagger, seed keys via `WebApplicationFactory<Program>`); Core.Tests is empty (no Core logic yet). `Program` is `public partial` for the factory.
+- Run tests with `dotnet run --project tests/<Project>`; `dotnet test` fails on SDK 11 (VSTest unsupported for xUnit v3 / MTP) until MTP mode is enabled via `global.json` (not in the locked structure; needs an explicit decision).
 - Endpoint docs use fluent metadata (`WithSummary`/`WithDescription`/`Produces`); `///` comments on lambdas are not picked up by OpenAPI.
 - Not created yet: `docker-compose.yml`, `nginx.conf`, Web `Dockerfile` (Dockerfile is not in the locked structure; add it to the structure file first).
 - Stray `RateLimiter.Web/obj/` folder at repo root is a leftover from moving Web into `src/`.
@@ -36,7 +38,7 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 - Code style is enforced on build: `.editorconfig` (utf-8, lf, spaces, sorted usings, `IDE0005` unused usings = error) + `Directory.Build.props` (`TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, `GenerateDocumentationFile` with `CS1591` suppressed).
 - `.gitattributes` uses `* text=auto eol=lf`.
 - Fix style with `dotnet format RateLimiter.slnx`; verify with `dotnet build`.
-- Tests: xUnit. Integration tests use Testcontainers Redis.
+- Tests: strategy, tooling and workflow in `be-testing.instructions.md` (propose tests after implementing functionality; developer decides now vs. later).
 - Work is driven by the user's Jira tasks, one step at a time.
 
 ## Done
@@ -45,6 +47,8 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 2. Scaffolded projects under `src/` and `tests/`, moved Web into `src/`, renamed solution to `RateLimiter.slnx`.
 3. Added `.editorconfig`, `Directory.Build.props`, LF normalization in `.gitattributes`; verified `IDE0005` fails the build.
 4. Added `be-error-response.instructions.md`; implemented API key auth (in-memory store seeded from `apikeys.json`, 100 keys 50/50), `GET /api/ping`, OpenAPI + Swagger UI. Verified: no/unknown key -> 401 with `ErrorResponse` body, valid key -> 200.
+5. Added `be-testing.instructions.md` (test placement, tooling: xUnit v3 / Testcontainers / WebApplicationFactory / NSubstitute, do/avoid list, propose-tests workflow).
+6. Covered existing code with tests (Web.Tests + Integration.Tests, 30 tests); switched test projects to xUnit v3, added `Mvc.Testing`; mutation check confirmed auth tests fail when auth is disabled.
 
 ## Next
 

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.OpenApi;
 using RateLimiter.Infrastructure;
 using RateLimiter.Web.Errors;
@@ -55,3 +56,7 @@ app.MapGet("/api/ping", () => TypedResults.Ok())
     .Produces<ErrorResponse>(StatusCodes.Status401Unauthorized);
 
 app.Run();
+
+// Makes the entry point visible to WebApplicationFactory<Program> in tests.
+[ExcludeFromCodeCoverage]
+public partial class Program;
