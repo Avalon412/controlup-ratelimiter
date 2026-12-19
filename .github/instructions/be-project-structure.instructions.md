@@ -28,12 +28,14 @@ src/
     ApiKeys/                          # Plan, ApiKeyInfo, IApiKeyStore
     RateLimiting/                     # IRateLimiter, RateLimitResult
   RateLimiter.Infrastructure/         # implementations of Core abstractions
-    ApiKeys/                          # ConfigApiKeyStore (seeded from appsettings)
+    ApiKeys/                          # ConfigApiKeyStore (in-memory, seeded from apikeys.json)
     RateLimiting/                     # RedisSlidingWindowRateLimiter, SlidingWindow.lua (embedded resource)
     DependencyInjection.cs            # AddRateLimiterInfrastructure(configuration)
   RateLimiter.Web/                    # host only: composition root, middleware, endpoints
-    Middleware/                       # RateLimitingMiddleware (401 / rate-limit headers / 429)
-    Program.cs                        # DI wiring + GET /api/ping
+    Errors/                           # ErrorResponse (shape: be-error-response.instructions.md)
+    Middleware/                       # ApiKeyAuthenticationMiddleware (401), RateLimitingMiddleware (rate-limit headers / 429)
+    apikeys.json                      # seed data: 100 keys (50 Free / 50 Pro)
+    Program.cs                        # DI wiring + OpenAPI/Swagger + GET /api/ping
 tests/
   RateLimiter.Core.Tests/             # unit tests for RateLimiter.Core
   RateLimiter.Web.Tests/              # unit tests for Web middleware (mocked Core abstractions)
@@ -52,6 +54,7 @@ tests/
 - New domain types / interfaces -> `RateLimiter.Core` in the matching feature folder (`ApiKeys/`, `RateLimiting/`).
 - New store/limiter implementations -> `RateLimiter.Infrastructure` in the matching feature folder; register them in `DependencyInjection.cs`.
 - HTTP concerns (headers, status codes, middleware, endpoints) -> `RateLimiter.Web` only.
+- Error response shape and delivery rules -> `be-error-response.instructions.md`.
 - Tests mirror the folder structure of the project under test.
 
 ## Key design decisions (do not change without explicit instruction)

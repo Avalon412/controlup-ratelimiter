@@ -23,9 +23,13 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 ## Current state
 
 - Solution `RateLimiter.slnx` (the only solution file) with 6 projects on `net11.0`, references wired per dependency rules, builds clean.
-- No rate-limiting code or NuGet packages yet. `src/RateLimiter.Web/Program.cs` is still the template (`MapGet("/")`).
-- Feature folders exist but are empty: Core `ApiKeys/`, `RateLimiting/`; Infrastructure `ApiKeys/`, `RateLimiting/`; Web `Middleware/`.
+- Implemented: Core `Plan`/`ApiKeyInfo`/`IApiKeyStore`; Infrastructure `ConfigApiKeyStore` (fails fast on empty/duplicate/blank keys) + `AddRateLimiterInfrastructure`; Web `ApiKeyAuthenticationMiddleware` (401 on `/api/*`, stores `ApiKeyInfo` in `HttpContext.Items`), `ErrorResponse`, `GET /api/ping`, OpenAPI (`/openapi/v1.json`) + Swagger UI (`/swagger`, always on) with `X-Api-Key` security scheme.
+- Seed keys: `src/RateLimiter.Web/apikeys.json` (`free-001..050`, `pro-001..050`), loaded via `AddJsonFile`.
+- Error contract: `be-error-response.instructions.md`.
+- Plan limits (Free 10 / Pro 100), rate limiting, Redis, and tests are not implemented yet; test projects are still empty.
+- Endpoint docs use fluent metadata (`WithSummary`/`WithDescription`/`Produces`); `///` comments on lambdas are not picked up by OpenAPI.
 - Not created yet: `docker-compose.yml`, `nginx.conf`, Web `Dockerfile` (Dockerfile is not in the locked structure; add it to the structure file first).
+- Stray `RateLimiter.Web/obj/` folder at repo root is a leftover from moving Web into `src/`.
 
 ## Conventions
 
@@ -40,7 +44,8 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 1. Architecture agreed and locked in `be-project-structure.instructions.md` (Core / Infrastructure / Web + Core.Tests / Web.Tests / Integration.Tests).
 2. Scaffolded projects under `src/` and `tests/`, moved Web into `src/`, renamed solution to `RateLimiter.slnx`.
 3. Added `.editorconfig`, `Directory.Build.props`, LF normalization in `.gitattributes`; verified `IDE0005` fails the build.
+4. Added `be-error-response.instructions.md`; implemented API key auth (in-memory store seeded from `apikeys.json`, 100 keys 50/50), `GET /api/ping`, OpenAPI + Swagger UI. Verified: no/unknown key -> 401 with `ErrorResponse` body, valid key -> 200.
 
 ## Next
 
-- Implement per Jira tasks (likely: Core domain types -> config key store -> Redis sliding-window limiter + Lua -> middleware + `/api/ping` -> tests -> docker-compose + nginx + Dockerfile -> README).
+- Implement per Jira tasks (likely: Plan limits + Redis sliding-window limiter + Lua -> `RateLimitingMiddleware` (headers / 429 via `ErrorResponse`) -> tests -> docker-compose + nginx + Dockerfile -> README).
