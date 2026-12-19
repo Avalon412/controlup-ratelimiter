@@ -19,6 +19,23 @@ public sealed class ErrorResponseTests
     }
 
     [Fact]
+    public void Rate_limit_errors_set_catalog_values_and_empty_errors()
+    {
+        var tooMany = ErrorResponse.TooManyRequests("some detail");
+        var unavailable = ErrorResponse.ServiceUnavailable("some detail");
+
+        Assert.Equal("Rate limit exceeded", tooMany.Title);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, tooMany.Status);
+        Assert.Equal("some detail", tooMany.Detail);
+        Assert.Empty(tooMany.Errors);
+
+        Assert.Equal("Rate limiter unavailable", unavailable.Title);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, unavailable.Status);
+        Assert.Equal("some detail", unavailable.Detail);
+        Assert.Empty(unavailable.Errors);
+    }
+
+    [Fact]
     public async Task WriteAsync_sets_status_content_type_and_camel_case_body()
     {
         var context = new DefaultHttpContext();
