@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RateLimiter.Core/RateLimiter.Core.csproj" />
+    <Project Path="src/RateLimiter.Infrastructure/RateLimiter.Infrastructure.csproj" />
+    <Project Path="src/RateLimiter.Web/RateLimiter.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RateLimiter.Core.Tests/RateLimiter.Core.Tests.csproj" />
+    <Project Path="tests/RateLimiter.Integration.Tests/RateLimiter.Integration.Tests.csproj" />
+    <Project Path="tests/RateLimiter.Web.Tests/RateLimiter.Web.Tests.csproj" />
+  </Folder>
+</Solution>

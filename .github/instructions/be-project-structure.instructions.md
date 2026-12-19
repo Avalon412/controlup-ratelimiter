@@ -1,0 +1,63 @@
+---
+applyTo: '**'
+description: 'Backend project structure and architecture rules for the distributed API rate limiter. Read before adding, moving, or renaming any project, folder, or file.'
+---
+
+# Backend Project Structure
+
+## Structure is locked
+
+- The folder/project structure below is **authoritative and frozen**.
+- Do NOT add, remove, rename, or move projects, folders, or top-level files outside this structure.
+- Structure may change ONLY when the task **explicitly** says to modify this instructions file. In that case:
+  1. Update this file first.
+  2. Then apply the structural change to match it exactly.
+- If a task seems to require a structural change but does not explicitly allow it, stop and ask the user instead of improvising.
+- Adding new code files inside an existing folder that matches its responsibility is allowed.
+
+## Layout
+
+```
+RateLimiter.slnx
+.editorconfig                         # code style: utf-8, lf, spaces, sorted usings, unused usings = error
+Directory.Build.props                 # TreatWarningsAsErrors + code style enforced on build for all projects
+docker-compose.yml                    # redis + 3x web + nginx (load balancer)
+nginx.conf
+src/
+  RateLimiter.Core/                   # domain + abstractions; no external deps, no ASP.NET
+    ApiKeys/                          # Plan, ApiKeyInfo, IApiKeyStore
+    RateLimiting/                     # IRateLimiter, RateLimitResult
+  RateLimiter.Infrastructure/         # implementations of Core abstractions
+    ApiKeys/                          # ConfigApiKeyStore (seeded from appsettings)
+    RateLimiting/                     # RedisSlidingWindowRateLimiter, SlidingWindow.lua (embedded resource)
+    DependencyInjection.cs            # AddRateLimiterInfrastructure(configuration)
+  RateLimiter.Web/                    # host only: composition root, middleware, endpoints
+    Middleware/                       # RateLimitingMiddleware (401 / rate-limit headers / 429)
+    Program.cs                        # DI wiring + GET /api/ping
+tests/
+  RateLimiter.Core.Tests/             # unit tests for RateLimiter.Core
+  RateLimiter.Web.Tests/              # unit tests for Web middleware (mocked Core abstractions)
+  RateLimiter.Integration.Tests/      # Infrastructure + end-to-end tests against real Redis (Testcontainers)
+```
+
+## Dependency rules
+
+- `Web -> Infrastructure -> Core`. Never reference in the opposite direction.
+- `Core` must stay free of ASP.NET Core, Redis, and any infrastructure packages.
+- `Web` depends on Core abstractions (`IRateLimiter`, `IApiKeyStore`), not on concrete Infrastructure types; Infrastructure is referenced only for DI registration.
+- Test projects reference only the project(s) they test (Integration tests may reference all).
+
+## Placement rules
+
+- New domain types / interfaces -> `RateLimiter.Core` in the matching feature folder (`ApiKeys/`, `RateLimiting/`).
+- New store/limiter implementations -> `RateLimiter.Infrastructure` in the matching feature folder; register them in `DependencyInjection.cs`.
+- HTTP concerns (headers, status codes, middleware, endpoints) -> `RateLimiter.Web` only.
+- Tests mirror the folder structure of the project under test.
+
+## Key design decisions (do not change without explicit instruction)
+
+- Algorithm: sliding log in a Redis sorted set (exact over any rolling window). No fixed window, no approximate sliding counter.
+- Check + add executed atomically in a single Lua script to prevent races across instances.
+- Time source is Redis server `TIME`, not instance clocks.
+- Custom middleware, not the built-in ASP.NET Core `AddRateLimiter`.
+- `Retry-After` is computed from the oldest entry's expiry, rounded up to whole seconds.
