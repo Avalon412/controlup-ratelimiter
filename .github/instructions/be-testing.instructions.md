@@ -42,7 +42,8 @@ Structure is locked (`be-project-structure.instructions.md`); tests mirror the f
   - burst on a fresh key: exactly N allowed, then 429;
   - concurrency: N x 3 parallel requests (`Task.WhenAll`) across 3 instances -> exactly N allowed;
   - sliding window: exhausting the budget across a window boundary must not leak (would pass under fixed window);
-  - honest `Retry-After`: wait exactly `Retry-After` seconds, next request succeeds;
+  - honest `Retry-After-Ms`: wait exactly `Retry-After-Ms`, next request succeeds;
+  - no starvation: sustained over-limit traffic still gets N allowed per window;
   - `X-RateLimit-Limit` / `X-RateLimit-Remaining` present on every valid-key response, `Remaining` decreasing.
 
 ## Avoid

@@ -42,5 +42,7 @@ Every error response (any 4xx/5xx produced by the API) has exactly this JSON bod
 | Status | Title                      | Detail                                 | When                                      |
 |--------|----------------------------|----------------------------------------|-------------------------------------------|
 | 401    | `Api key validation error` | `Api key is empty or invalid`          | `X-Api-Key` missing, blank, or unknown    |
+| 429    | `Rate limit exceeded`      | `Request rate limit exceeded for this api key` | Key has used its budget for the rolling window; also sends `Retry-After` and `Retry-After-Ms` |
+| 503    | `Rate limiter unavailable` | `Rate limiting service is temporarily unavailable` | Redis unreachable or timed out (fail closed) |
 
 Add a row here whenever a new error is introduced.

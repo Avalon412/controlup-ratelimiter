@@ -29,7 +29,7 @@ nginx.conf                            # round-robin upstream over `web` replicas
 src/
   RateLimiter.Core/                   # domain + abstractions; no external deps, no ASP.NET
     ApiKeys/                          # Plan, ApiKeyInfo, IApiKeyStore
-    RateLimiting/                     # IRateLimiter, RateLimitResult
+    RateLimiting/                     # IRateLimiter, RateLimitPolicy (plan -> limit/window), RateLimitResult, RateLimiterUnavailableException
   RateLimiter.Infrastructure/         # implementations of Core abstractions
     ApiKeys/                          # ConfigApiKeyStore (in-memory, seeded from apikeys.json)
     RateLimiting/                     # RedisSlidingWindowRateLimiter, SlidingWindow.lua (embedded resource)
@@ -66,4 +66,7 @@ tests/
 - Check + add executed atomically in a single Lua script to prevent races across instances.
 - Time source is Redis server `TIME`, not instance clocks.
 - Custom middleware, not the built-in ASP.NET Core `AddRateLimiter`.
-- `Retry-After` is computed from the oldest entry's expiry, rounded up to whole seconds.
+- `Retry-After` is computed from the oldest entry's expiry (the moment one slot frees), rounded up to whole seconds (minimum 1; RFC 9110 allows only integer seconds). `Retry-After-Ms` carries the same wait in milliseconds, rounded up, for precise clients.
+- Only allowed requests are recorded; rejected attempts do not consume budget, so over-limit clients still get exactly N per window (no starvation). The log never exceeds N entries.
+- Redis unavailable -> fail closed: Infrastructure throws `RateLimiterUnavailableException`, Web returns 503.
+- Plan limits (Free 10 / Pro 100 per 1 s) are hardcoded in Core (`RateLimitPolicy.ForPlan`).

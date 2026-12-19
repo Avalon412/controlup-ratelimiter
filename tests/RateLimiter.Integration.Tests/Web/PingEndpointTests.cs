@@ -1,12 +1,16 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using RateLimiter.Integration.Tests.Infrastructure;
 
 namespace RateLimiter.Integration.Tests.Web;
 
-public sealed class PingEndpointTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class PingEndpointTests(WebApplicationFactory<Program> baseFactory, RedisFixture redis) : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string Url = "/api/ping";
+
+    private readonly WebApplicationFactory<Program> factory = baseFactory.WithWebHostBuilder(
+        builder => builder.UseSetting("ConnectionStrings:Redis", redis.ConnectionString));
 
     [Fact]
     public async Task Without_key_returns_401_with_error_contract()
@@ -50,7 +54,7 @@ public sealed class PingEndpointTests(WebApplicationFactory<Program> factory) : 
     {
         using var client = factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, Url);
-        request.Headers.Add("x-api-key", "free-001");
+        request.Headers.Add("x-api-key", "free-002");
 
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 

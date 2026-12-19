@@ -15,6 +15,7 @@ services:
     image: controlup-ratelimiter-web
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Redis: redis:6379
     depends_on:
       redis:
         condition: service_healthy
@@ -38,3 +39,10 @@ services:
       context: .
       target: test
     profiles: ["test"]
+    # Testcontainers starts Redis through the host Docker daemon.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -16,6 +16,12 @@ public sealed record ErrorResponse(
     public static ErrorResponse Unauthorized(string detail) =>
         new("Api key validation error", StatusCodes.Status401Unauthorized, detail, []);
 
+    public static ErrorResponse TooManyRequests(string detail) =>
+        new("Rate limit exceeded", StatusCodes.Status429TooManyRequests, detail, []);
+
+    public static ErrorResponse ServiceUnavailable(string detail) =>
+        new("Rate limiter unavailable", StatusCodes.Status503ServiceUnavailable, detail, []);
+
     public Task WriteAsync(HttpContext context)
     {
         context.Response.StatusCode = Status;

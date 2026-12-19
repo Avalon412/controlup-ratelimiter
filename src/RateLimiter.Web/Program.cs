@@ -46,14 +46,21 @@ app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Rate Li
 // Swagger UI and the OpenAPI document stay public.
 app.UseWhen(
     context => context.Request.Path.StartsWithSegments("/api"),
-    api => api.UseMiddleware<ApiKeyAuthenticationMiddleware>());
+    api =>
+    {
+        api.UseMiddleware<ApiKeyAuthenticationMiddleware>();
+        api.UseMiddleware<RateLimitingMiddleware>();
+    });
 
 app.MapGet("/api/ping", () => TypedResults.Ok())
     .WithName("Ping")
     .WithTags("Ping")
     .WithSummary("Health check for an authenticated client")
-    .WithDescription("Returns 200 OK with an empty body when the `X-Api-Key` header holds a known API key.")
-    .Produces<ErrorResponse>(StatusCodes.Status401Unauthorized);
+    .WithDescription("Returns 200 OK with an empty body when the `X-Api-Key` header holds a known API key and its rate limit is not exceeded. "
+        + "Free keys get 10 requests per rolling second, Pro keys 100. Every response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`; 429 also carries `Retry-After` in whole seconds (rounded up) and `Retry-After-Ms` with the exact wait in milliseconds.")
+    .Produces<ErrorResponse>(StatusCodes.Status401Unauthorized)
+    .Produces<ErrorResponse>(StatusCodes.Status429TooManyRequests)
+    .Produces<ErrorResponse>(StatusCodes.Status503ServiceUnavailable);
 
 app.Run();
 
