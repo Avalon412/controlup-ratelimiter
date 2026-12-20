@@ -18,6 +18,10 @@ description: 'Backend project structure and architecture rules for the distribut
 ## Layout
 
 ```
+.github/
+  instructions/                       # agent instructions (this file, error contract, testing, implementation log)
+  skills/                             # review-architecture, review-tests, review-code (independent review skills)
+reviews/                              # reports written by the review skills (architecture.md, tests.md, code.md)
 RateLimiter.slnx
 .editorconfig                         # code style: utf-8, lf, spaces, sorted usings, unused usings = error
 Directory.Build.props                 # TreatWarningsAsErrors + code style enforced on build for all projects

@@ -64,8 +64,9 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 15. Fixed code review MUST: Redis timeouts escaped as 500; limiter now catches `RedisTimeoutException`. Test `RedisSlidingWindowRateLimiterTimeoutTests` pauses the shared Redis (`CLIENT PAUSE 3000 WRITE` via an admin connection) in a `DisableParallelization` collection; verified red before the fix, green after (66 total).
 16. Code review SHOULD fixes: 503 now carries `X-RateLimit-Limit`/`Remaining: 0`; `IRateLimiter` doc says rejected requests are not recorded; `web` healthcheck gates nginx; host port configurable via `HTTP_PORT` (default 8080). README intentionally left for the final step. Verified in Docker (503 headers with Redis paused, recovery after unpause).
 17. Trimmed the suite 66 -> 40 per `reviews/tests.md`: removed seed-data/OpenAPI/Swagger tests, config-binding DI tests, duplicate 200/401/503 e2e tests, constant-value `ErrorResponse` factory tests, `RateLimitPolicy` guard tests, trivial `Find` lookups, the zero-margin e2e retry test; merged blank-header rows; shortened the rejected-attempts loop (20 -> 10). Skipped: merging test projects (structure locked), compose smoke check (optional).
+18. README: summary, Docker run instructions, `/api/ping` usage (requests, responses, headers, bodies), architecture diagrams (mermaid) and design decisions.
 
 ## Next
 
 - Run `dotnet test` before changing limiter/middleware code; mutation checks done: fixed-window cutoff (3 tests fail), recording rejected attempts (2 fail), `Math.Floor` for `Retry-After` (1 fails).
-- README.
+- Keep README in sync if endpoints, headers, compose commands or test counts change.
