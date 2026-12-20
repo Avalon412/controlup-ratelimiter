@@ -65,6 +65,7 @@ Architecture and folder rules live in `be-project-structure.instructions.md`; do
 16. Code review SHOULD fixes: 503 now carries `X-RateLimit-Limit`/`Remaining: 0`; `IRateLimiter` doc says rejected requests are not recorded; `web` healthcheck gates nginx; host port configurable via `HTTP_PORT` (default 8080). README intentionally left for the final step. Verified in Docker (503 headers with Redis paused, recovery after unpause).
 17. Trimmed the suite 66 -> 40 per `reviews/tests.md`: removed seed-data/OpenAPI/Swagger tests, config-binding DI tests, duplicate 200/401/503 e2e tests, constant-value `ErrorResponse` factory tests, `RateLimitPolicy` guard tests, trivial `Find` lookups, the zero-margin e2e retry test; merged blank-header rows; shortened the rejected-attempts loop (20 -> 10). Skipped: merging test projects (structure locked), compose smoke check (optional).
 18. README: summary, Docker run instructions, `/api/ping` usage (requests, responses, headers, bodies), architecture diagrams (mermaid) and design decisions.
+19. Fixed Swagger UI "Failed to fetch" behind nginx: `proxy_set_header Host $host` dropped the port, so the OpenAPI `servers` URL was `http://localhost` (port 80); switched to `$http_host` (keeps `localhost:8080`). Verified `servers` URL and `/api/ping` 200 via nginx.
 
 ## Next
 
