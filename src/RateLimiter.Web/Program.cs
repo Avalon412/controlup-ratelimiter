@@ -40,8 +40,11 @@ builder.Services.AddOpenApi(options =>
 
 var app = builder.Build();
 
-app.MapOpenApi();
-app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Rate Limiter API v1"));
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Rate Limiter API v1"));
+}
 
 // Swagger UI and the OpenAPI document stay public.
 app.UseWhen(
