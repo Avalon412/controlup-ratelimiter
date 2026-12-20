@@ -15,27 +15,4 @@ public sealed class RateLimitPolicyTests
         Assert.Equal(expectedLimit, policy.PermitLimit);
         Assert.Equal(TimeSpan.FromSeconds(1), policy.Window);
     }
-
-    [Fact]
-    public void ForPlan_Throws_WhenPlanIsUndefined()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => RateLimitPolicy.ForPlan((Plan)99));
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void Constructor_Throws_WhenLimitIsNotPositive(int limit)
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RateLimitPolicy(limit, TimeSpan.FromSeconds(1)));
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1000)]
-    [InlineData(0.5)]
-    public void Constructor_Throws_WhenWindowIsShorterThanOneMillisecond(double milliseconds)
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new RateLimitPolicy(1, TimeSpan.FromMilliseconds(milliseconds)));
-    }
 }

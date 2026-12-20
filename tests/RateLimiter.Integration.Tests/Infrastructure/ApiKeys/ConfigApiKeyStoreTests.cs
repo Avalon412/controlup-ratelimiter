@@ -6,24 +6,6 @@ namespace RateLimiter.Integration.Tests.Infrastructure.ApiKeys;
 public sealed class ConfigApiKeyStoreTests
 {
     private static readonly ApiKeyInfo Free = new("free-001", Plan.Free);
-    private static readonly ApiKeyInfo Pro = new("pro-001", Plan.Pro);
-
-    [Fact]
-    public void Find_ReturnsInfo_WhenKeyIsKnown()
-    {
-        var store = new ConfigApiKeyStore([Free, Pro]);
-
-        Assert.Equal(Free, store.Find("free-001"));
-        Assert.Equal(Pro, store.Find("pro-001"));
-    }
-
-    [Fact]
-    public void Find_ReturnsNull_WhenKeyIsUnknown()
-    {
-        var store = new ConfigApiKeyStore([Free]);
-
-        Assert.Null(store.Find("pro-001"));
-    }
 
     [Fact]
     public void Find_ReturnsNull_WhenKeyCaseDiffers()

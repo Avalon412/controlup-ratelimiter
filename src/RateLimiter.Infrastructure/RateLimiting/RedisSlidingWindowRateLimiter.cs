@@ -22,7 +22,8 @@ public sealed class RedisSlidingWindowRateLimiter(IConnectionMultiplexer redis) 
             var parts = (long[])reply!;
             return new RateLimitResult(parts[0] == 1, policy.PermitLimit, (int)parts[1], TimeSpan.FromMilliseconds(parts[2]));
         }
-        catch (RedisException ex)
+        // RedisTimeoutException derives from TimeoutException, not RedisException.
+        catch (Exception ex) when (ex is RedisException or RedisTimeoutException)
         {
             throw new RateLimiterUnavailableException("Redis rate limit check failed.", ex);
         }

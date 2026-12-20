@@ -82,7 +82,7 @@ public sealed class RateLimitingMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_Returns503WithoutHeadersOrCallingNext_WhenLimiterIsUnavailable()
+    public async Task InvokeAsync_Returns503WithZeroRemainingWithoutCallingNext_WhenLimiterIsUnavailable()
     {
         _limiter.AcquireAsync(default!, default!, TestContext.Current.CancellationToken).ThrowsAsyncForAnyArgs(new RateLimiterUnavailableException("down", new InvalidOperationException()));
         var context = CreateContext(ProKey);
@@ -91,8 +91,8 @@ public sealed class RateLimitingMiddlewareTests
 
         await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, context.Response.StatusCode);
-        Assert.False(context.Response.Headers.ContainsKey(RateLimitingMiddleware.LimitHeaderName));
-        Assert.False(context.Response.Headers.ContainsKey(RateLimitingMiddleware.RemainingHeaderName));
+        Assert.Equal("100", context.Response.Headers[RateLimitingMiddleware.LimitHeaderName]);
+        Assert.Equal("0", context.Response.Headers[RateLimitingMiddleware.RemainingHeaderName]);
         Assert.False(context.Response.Headers.ContainsKey(RateLimitingMiddleware.RetryAfterHeaderName));
 
         using var document = JsonDocument.Parse(await ReadBodyAsync(context));

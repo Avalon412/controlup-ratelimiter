@@ -19,6 +19,12 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+    # The aspnet image has no curl; a bash TCP connect proves Kestrel is listening.
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ': < /dev/tcp/127.0.0.1/8080'"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
     restart: unless-stopped
     deploy:
       replicas: 3
@@ -28,9 +34,10 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
-      - "80:80"
+      - "${HTTP_PORT:-8080}:80"
     depends_on:
-      - web
+      web:
+        condition: service_healthy
     restart: unless-stopped
 
   # Run with: docker compose --profile test run --rm tests

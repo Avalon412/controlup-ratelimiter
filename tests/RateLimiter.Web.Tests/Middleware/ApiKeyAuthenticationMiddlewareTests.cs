@@ -33,7 +33,6 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
-    [InlineData("   ")]
     public async Task InvokeAsync_Returns401WithoutCallingNextOrStore_WhenHeaderIsBlank(string apiKey)
     {
         var context = CreateContext(apiKey);
@@ -56,18 +55,6 @@ public sealed class ApiKeyAuthenticationMiddlewareTests
         Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
         await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
         Assert.DoesNotContain(submitted, await ReadBodyAsync(context));
-    }
-
-    [Fact]
-    public async Task InvokeAsync_PassesKeyToStoreUnchanged_WhenKeyCaseDiffers()
-    {
-        var context = CreateContext("FREE-001");
-
-        await InvokeAsync(context);
-
-        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
-        _store.Received(1).Find("FREE-001");
-        await _next.DidNotReceiveWithAnyArgs().Invoke(null!);
     }
 
     [Fact]

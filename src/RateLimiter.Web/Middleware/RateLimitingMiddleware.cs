@@ -20,15 +20,20 @@ public sealed class RateLimitingMiddleware(RequestDelegate next, ILogger<RateLim
     public async Task InvokeAsync(HttpContext context, IRateLimiter limiter)
     {
         var info = (ApiKeyInfo)context.Items[ApiKeyAuthenticationMiddleware.ItemKey]!;
+        var policy = RateLimitPolicy.ForPlan(info.Plan);
 
         RateLimitResult result;
         try
         {
-            result = await limiter.AcquireAsync(info.Key, RateLimitPolicy.ForPlan(info.Plan), context.RequestAborted);
+            result = await limiter.AcquireAsync(info.Key, policy, context.RequestAborted);
         }
         catch (RateLimiterUnavailableException ex)
         {
             logger.LogError(ex, "Rate limiter is unavailable; rejecting request.");
+
+            // Fail closed: the limit is known from the plan, and no budget is left to promise.
+            context.Response.Headers[LimitHeaderName] = policy.PermitLimit.ToString(CultureInfo.InvariantCulture);
+            context.Response.Headers[RemainingHeaderName] = "0";
             await Unavailable.WriteAsync(context);
             return;
         }

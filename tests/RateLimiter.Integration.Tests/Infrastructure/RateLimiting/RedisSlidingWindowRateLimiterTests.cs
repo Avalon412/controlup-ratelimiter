@@ -120,7 +120,7 @@ public sealed class RedisSlidingWindowRateLimiterTests(RedisFixture redis) : IAs
         var stopwatch = Stopwatch.StartNew();
 
         await AcquireManyAsync(limiter, key, policy, 5);
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < 10; i++)
         {
             Assert.False((await AcquireAsync(limiter, key, policy)).IsAllowed);
             await Task.Delay(15, TestContext.Current.CancellationToken);

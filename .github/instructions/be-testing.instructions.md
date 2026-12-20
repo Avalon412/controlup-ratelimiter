@@ -44,6 +44,7 @@ Structure is locked (`be-project-structure.instructions.md`); tests mirror the f
 - Assert the error contract on raw JSON (`JsonDocument`): camelCase names, no extra properties, `errors` is `[]`, `status` equals response status.
 - Use a unique API key per Redis test (`$"test-{Guid.NewGuid():N}"`) so tests run in parallel without `FLUSHDB`.
 - Tests that provoke an expected error (e.g. Redis unreachable -> 503) must silence logging on their own factory (`ConfigureLogging(l => l.ClearProviders())`), so any `Exception` in test output is a real problem.
+- Tests that pause or stall the shared Redis (`CLIENT PAUSE`) go in a `DisableParallelization` collection so they cannot cause timeouts in parallel tests.
 - Make the limiter window/limit injectable so integration tests can use short windows.
 - Distributed behaviour: run the limiter through **3 separate `ConnectionMultiplexer`s** on one Redis container.
 - Required limiter coverage (Integration.Tests, real Redis):

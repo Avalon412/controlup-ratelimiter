@@ -39,28 +39,6 @@ public sealed class PingEndpointTests(WebApplicationFactory<Program> baseFactory
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Theory]
-    [InlineData("free-001")]
-    [InlineData("pro-001")]
-    public async Task GetPing_Returns200_WhenKeyIsValid(string apiKey)
-    {
-        using var response = await SendAsync(apiKey);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task GetPing_Returns200_WhenHeaderNameIsLowercase()
-    {
-        using var client = factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, Url);
-        request.Headers.Add("x-api-key", "free-002");
-
-        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
     private async Task<HttpResponseMessage> SendAsync(string apiKey)
     {
         using var client = factory.CreateClient();

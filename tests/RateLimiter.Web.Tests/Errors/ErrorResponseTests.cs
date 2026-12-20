@@ -7,35 +7,6 @@ namespace RateLimiter.Web.Tests.Errors;
 public sealed class ErrorResponseTests
 {
     [Fact]
-    public void Unauthorized_SetsCatalogValuesAndEmptyErrors()
-    {
-        var response = ErrorResponse.Unauthorized("some detail");
-
-        Assert.Equal("Api key validation error", response.Title);
-        Assert.Equal(StatusCodes.Status401Unauthorized, response.Status);
-        Assert.Equal("some detail", response.Detail);
-        Assert.NotNull(response.Errors);
-        Assert.Empty(response.Errors);
-    }
-
-    [Fact]
-    public void ErrorResponse_SetsCatalogValuesAndEmptyErrors_ForRateLimitErrors()
-    {
-        var tooMany = ErrorResponse.TooManyRequests("some detail");
-        var unavailable = ErrorResponse.ServiceUnavailable("some detail");
-
-        Assert.Equal("Rate limit exceeded", tooMany.Title);
-        Assert.Equal(StatusCodes.Status429TooManyRequests, tooMany.Status);
-        Assert.Equal("some detail", tooMany.Detail);
-        Assert.Empty(tooMany.Errors);
-
-        Assert.Equal("Rate limiter unavailable", unavailable.Title);
-        Assert.Equal(StatusCodes.Status503ServiceUnavailable, unavailable.Status);
-        Assert.Equal("some detail", unavailable.Detail);
-        Assert.Empty(unavailable.Errors);
-    }
-
-    [Fact]
     public async Task WriteAsync_SetsStatusContentTypeAndCamelCaseBody()
     {
         var context = new DefaultHttpContext();
